@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-ARG ELIXIR_IMAGE=hexpm/elixir:1.18.4-erlang-27.3.4.16-alpine-3.24.1
-ARG RUNTIME_IMAGE=alpine:3.24.1
+ARG ELIXIR_IMAGE=hexpm/elixir:1.18.4-erlang-27.3.4.16-alpine-3.24.1@sha256:9c12a1eb55d5e0b63b0305738acbfcab07888cb6c448055f915815d7340a0fa0
+ARG RUNTIME_IMAGE=alpine:3.24.1@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b
 
 FROM ${ELIXIR_IMAGE} AS build
 ENV MIX_ENV=prod

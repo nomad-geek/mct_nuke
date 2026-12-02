@@ -21,13 +21,13 @@
       },
       "extra": [
         {
-          "image": "hadolint/hadolint:latest-debian",
+          "image": "hadolint/hadolint:v2.15.1-debian",
           "workdir": "/code",
           "memory": "256m",
           "run": "hadolint Dockerfile"
         },
         {
-          "image": "rhysd/actionlint:latest",
+          "image": "rhysd/actionlint:1.7.12",
           "workdir": "/code",
           "memory": "256m",
           "args": [
@@ -58,7 +58,7 @@
         }
       ],
       "probe": {
-        "image": "curlimages/curl:latest",
+        "image": "curlimages/curl:8.23.0",
         "memory": "128m",
         "run": "set -eu; echo 'dictionary'; curl -sf http://mct_nuke:8081/dictionary.json | grep -q '\"CORE_TEMP\"'; echo 'history empty'; curl -sf 'http://mct_nuke:8081/history/CORE_TEMP?start=0&end=1' | grep -qx '\\[\\]'; echo 'history bad param'; test \"$(curl -s -o /dev/null -w '%{http_code}' 'http://mct_nuke:8081/history/CORE_TEMP?start=1abc')\" = 400; echo 'realtime upgrade'; out=\"$(curl -si --http1.1 --max-time 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' http://mct_nuke:8081/realtime/ || true)\"; printf '%s\\n' \"$out\" | grep -q '^HTTP/1.1 101' || { printf '%s\\n' \"$out\" | head -20; exit 1; }; echo 'probe ok'"
       }

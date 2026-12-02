@@ -71,9 +71,18 @@ Compose reads these from `.env`:
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `NUKE_URL` | (required) | URL of the game's webserver as seen from the Docker host, e.g. `http://192.168.1.50:8785` |
+| `WEB_BIND` | `0.0.0.0` | Host address the dashboard is published on |
 | `WEB_PORT` | `8080` | Host port the dashboard is published on |
 | `MCT_NUKE_TAG` | `latest` | Tag of `ghcr.io/nomad-geek/mct_nuke` |
 | `OPENMCT_TAG` | `latest` | Tag of `ghcr.io/nomad-geek/openmct` |
+
+`WEB_BIND=0.0.0.0` publishes the dashboard on every interface of the Docker
+host. To keep it on the LAN only, set `WEB_BIND` to the host's LAN address.
+Docker writes its own firewall rules for published ports, so host firewalls
+such as ufw do not restrict them: `WEB_BIND` is what limits who can connect.
+
+Both containers run with a read-only filesystem, no Linux capabilities, and a
+memory limit; only `/tmp` (and nginx's rendered config) is writable, in memory.
 
 When running the `mct_nuke` image on its own, it also reads:
 
@@ -84,7 +93,10 @@ When running the `mct_nuke` image on its own, it also reads:
 | `BIND_TO_PORT` | `8081` | Port the collector listens on |
 
 Image tags: `latest` is the newest build of `main`, `sha-<commit>` is a
-specific commit, and a `vX.Y.Z` release tag produces `X.Y.Z` and `X.Y`.
+specific commit, and a `vX.Y.Z` release tag produces `X.Y.Z` and `X.Y`. With
+`latest`, `docker compose pull` moves to the newest build. To stay on a fixed
+build, set `MCT_NUKE_TAG` and `OPENMCT_TAG` in `.env` to a version (`0.2.0`)
+or a commit tag (`sha-0097051`).
 
 ### Building the images yourself
 

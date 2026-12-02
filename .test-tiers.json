@@ -1,0 +1,67 @@
+{
+  "$comment": "Test tiers for this repo, read by an external, project-agnostic tier runner. light: format check, compile, unit tests, plus hadolint and actionlint. stack: builds the release image and probes the collector's HTTP and websocket contract with no game reachable.",
+  "format": "test-tiers/v1",
+  "tiers": {
+    "light": {
+      "image": "hexpm/elixir:1.18.4-erlang-27.3.4.16-alpine-3.24.1",
+      "memory": "1024m",
+      "source_copy": true,
+      "env": {
+        "MIX_ENV": "test",
+        "HOME": "/tmp",
+        "MIX_HOME": "/tmp/mix",
+        "HEX_HOME": "/tmp/hex"
+      },
+      "run": "mix local.hex --force && mix local.rebar --force && mix deps.get && mix format --check-formatted config/prod.exs config/runtime.exs && mix compile --warnings-as-errors && mix test",
+      "only": {
+        "run": "mix local.hex --force && mix local.rebar --force && mix deps.get && mix test ${FILES}",
+        "match": [
+          "test/**/*_test.exs"
+        ]
+      },
+      "extra": [
+        {
+          "image": "hadolint/hadolint:latest-debian",
+          "workdir": "/code",
+          "memory": "256m",
+          "run": "hadolint Dockerfile"
+        },
+        {
+          "image": "rhysd/actionlint:latest",
+          "workdir": "/code",
+          "memory": "256m",
+          "args": [
+            "-shellcheck=",
+            ".github/workflows/image.yml"
+          ]
+        }
+      ]
+    },
+    "stack": {
+      "services": [
+        {
+          "name": "mct_nuke",
+          "network_alias": "mct_nuke",
+          "memory": "512m",
+          "build": {
+            "dockerfile": "Dockerfile",
+            "context": ".",
+            "memory": "768m"
+          },
+          "env": {
+            "NUKE_URL": "http://127.0.0.1:9"
+          },
+          "healthcheck": {
+            "cmd": "curl -sf -o /dev/null http://mct_nuke:8081/dictionary.json",
+            "retries": 30
+          }
+        }
+      ],
+      "probe": {
+        "image": "curlimages/curl:latest",
+        "memory": "128m",
+        "run": "set -eu; echo 'dictionary'; curl -sf http://mct_nuke:8081/dictionary.json | grep -q '\"CORE_TEMP\"'; echo 'history empty'; curl -sf 'http://mct_nuke:8081/history/CORE_TEMP?start=0&end=1' | grep -qx '\\[\\]'; echo 'history bad param'; test \"$(curl -s -o /dev/null -w '%{http_code}' 'http://mct_nuke:8081/history/CORE_TEMP?start=1abc')\" = 400; echo 'realtime upgrade'; out=\"$(curl -si --http1.1 --max-time 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' http://mct_nuke:8081/realtime/ || true)\"; printf '%s\\n' \"$out\" | grep -q '^HTTP/1.1 101' || { printf '%s\\n' \"$out\" | head -20; exit 1; }; echo 'probe ok'"
+      }
+    }
+  }
+}

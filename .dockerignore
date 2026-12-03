@@ -1,0 +1,16 @@
+.git
+.github
+_build
+deps
+cover
+doc
+tmp
+test
+examples
+.env
+.env.*
+compose.yaml
+*.md
+.scratch
+.claude
+erl_crash.dump

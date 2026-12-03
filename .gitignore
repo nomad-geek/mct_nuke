@@ -21,3 +21,6 @@ mct_nuke-*.tar
 
 # Temporary files, for example, from tests.
 /tmp/
+
+# Local environment for compose.yaml
+.env
